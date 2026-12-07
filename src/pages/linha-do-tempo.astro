@@ -1,0 +1,69 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Selo from '../components/Selo.astro';
+import Imagem from '../components/Imagem.astro';
+import Fleurao from '../components/Fleurao.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const todas = (await getCollection('aparicoes')).sort((a, b) => a.data.ano - b.data.ano);
+
+function romano(n: number) {
+  const t: [number, string][] = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let r = '';
+  for (const [v, s] of [[20, 'XX'], ...t] as [number, string][]) while (n >= v) { r += s; n -= v; }
+  return r;
+}
+
+// Agrupa por século, na ordem cronológica
+const seculos = new Map<number, typeof todas>();
+for (const a of todas) {
+  const s = Math.floor((a.data.ano - 1) / 100) + 1;
+  if (!seculos.has(s)) seculos.set(s, []);
+  seculos.get(s)!.push(a);
+}
+const ehDevocao = (tipo: string) => /Dogma|Devoção/.test(tipo);
+const primeiro = todas[0].data.ano;
+---
+<Base titulo="Linha do tempo" descricao="Dois mil anos de aparições e devoções marianas, século a século." og="linha-do-tempo">
+  <section class="artigo-topo container">
+    <p class="rubrica">De {primeiro} até hoje</p>
+    <h1>Linha do tempo</h1>
+    <p class="invocacao">Século após século, a Mãe nunca deixou de visitar seus filhos e de apontar para o Filho.</p>
+  </section>
+
+  <div class="vinheta" aria-hidden="true"><Fleurao /></div>
+
+  <section class="container cronologia">
+    <div class="mapa-legenda" aria-label="Legenda">
+      <span class="mapa-legenda__item"><span class="pino pino--aprovada"></span>Aprovada</span>
+      <span class="mapa-legenda__item"><span class="pino pino--permitida"></span>Devoção permitida</span>
+      <span class="mapa-legenda__item"><span class="pino pino--nao-reconhecida"></span>Não reconhecida</span>
+      <span class="mapa-legenda__item"><span class="pino pino--aprovada pino--devocao"></span>Dogma ou devoção</span>
+    </div>
+
+    {[...seculos.entries()].map(([s, itens]) => (
+      <section class="seculo" aria-labelledby={`sec-${s}`}>
+        <h2 class="seculo__titulo" id={`sec-${s}`}>
+          <span>Século {romano(s)}</span>
+          <small>{itens.length} {itens.length === 1 ? 'verbete' : 'verbetes'}</small>
+        </h2>
+        <ol class="trilha">
+          {itens.map((a) => (
+            <li class={`marco marco--${a.data.status}${ehDevocao(a.data.tipo) ? ' marco--devocao' : ''}`}>
+              <a href={`${base}/aparicoes/${a.id}`}>
+                <div class="marco__img"><Imagem nome={a.data.imagem} alt="" /></div>
+                <div>
+                  <span class="marco__ano">{a.data.ano}</span>
+                  <h3>{a.data.titulo}</h3>
+                  <p>{a.data.pais} · {a.data.tipo}</p>
+                  <Selo status={a.data.status} />
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </section>
+</Base>

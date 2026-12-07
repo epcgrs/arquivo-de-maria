@@ -1,0 +1,136 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Fleurao from '../components/Fleurao.astro';
+import { statusInfo } from '../lib/status';
+import 'leaflet/dist/leaflet.css';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const todas = (await getCollection('aparicoes')).sort((a, b) => a.data.ano - b.data.ano);
+const pontos = todas
+  .filter((a) => a.data.coordenadas)
+  .map((a) => ({
+    id: a.id,
+    titulo: a.data.titulo,
+    ano: a.data.ano,
+    local: a.data.local,
+    pais: a.data.pais,
+    tipo: a.data.tipo,
+    status: a.data.status,
+    rotulo: statusInfo[a.data.status].rotulo,
+    coord: a.data.coordenadas,
+    imagem: a.data.imagem ? `${base}/images/${a.data.imagem}.jpg` : null,
+    url: `${base}/aparicoes/${a.id}`,
+  }));
+const presentes = (['aprovada', 'permitida', 'nao-analisada', 'nao-reconhecida'] as const).filter((s) =>
+  pontos.some((p) => p.status === s)
+);
+---
+<Base titulo="Mapa das aparições" descricao="Mapa-múndi das aparições e devoções marianas, com a situação de cada uma na Igreja." og="mapa">
+  <section class="artigo-topo container">
+    <p class="rubrica">O mundo visitado pela Mãe</p>
+    <h1>Mapa das aparições</h1>
+    <p class="invocacao">Do Tepeyac a Kibeho, de Saragoça a Akita: toque em um ponto para conhecer a história.</p>
+  </section>
+
+  <div class="vinheta" aria-hidden="true"><Fleurao /></div>
+
+  <section class="container mapa-secao">
+    <div class="mapa-legenda" aria-label="Legenda">
+      {presentes.map((s) => (
+        <span class="mapa-legenda__item"><span class={`pino pino--${s}`}></span>{statusInfo[s].rotulo}</span>
+      ))}
+      <span class="mapa-legenda__item"><span class="pino pino--aprovada pino--devocao"></span>Dogma ou devoção</span>
+    </div>
+
+    <figure class="moldura mapa-moldura">
+      <div id="mapa" class="mapa" role="application" aria-label="Mapa interativo das aparições marianas"></div>
+    </figure>
+
+    <details class="mapa-lista">
+      <summary>Ver todas em lista ({pontos.length})</summary>
+      <ul>
+        {pontos.map((p) => (
+          <li><a href={p.url}><strong>{p.ano}</strong> · {p.titulo}</a> <span>— {p.pais}</span></li>
+        ))}
+      </ul>
+    </details>
+  </section>
+
+  <script type="application/json" id="mapa-dados" set:html={JSON.stringify({ pontos, mundo: `${base}/data/mundo-terras.json` })} />
+
+  <script>
+    import L from 'leaflet';
+    import { feature } from 'topojson-client';
+
+    const { pontos, mundo } = JSON.parse(document.getElementById('mapa-dados')!.textContent!);
+    const ehDevocao = (tipo: string) => /Dogma|Devoção/.test(tipo);
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+    const mapa = L.map('mapa', {
+      worldCopyJump: true,
+      minZoom: 1,
+      maxBounds: [[-62, -200], [80, 200]],
+      maxBoundsViscosity: 1,
+      maxZoom: 9,
+      zoomSnap: 0.5,
+      attributionControl: true,
+    }).setView([25, 5], 2);
+    mapa.attributionControl.setPrefix(false);
+    mapa.attributionControl.addAttribution('Contornos: Natural Earth');
+
+    // Paralelos e meridianos, a cada 30°, para o ar de carta antiga
+    const grade: L.LatLngExpression[][] = [];
+    for (let lat = -60; lat <= 60; lat += 30) grade.push([[lat, -180], [lat, 180]]);
+    for (let lng = -150; lng <= 180; lng += 30) grade.push([[-85, lng], [85, lng]]);
+    L.polyline(grade, { className: 'mapa-grade', interactive: false }).addTo(mapa);
+
+    // Continentes (desenhados a partir de dados livres, sem servidor de mapas)
+    fetch(mundo)
+      .then((r) => r.json())
+      .then((topo) => {
+        const terras: any = feature(topo, topo.objects.land);
+        // Terras que cruzam a linha de 180° (Rússia oriental, Fiji…) seriam desenhadas
+        // como faixas atravessando o mapa; "desenrolamos" essas longitudes.
+        const desenrolar = (anel: number[][]) => {
+          const lngs = anel.map((c) => c[0]);
+          const lats = anel.map((c) => c[1]);
+          if (Math.max(...lngs) - Math.min(...lngs) > 300 && Math.min(...lats) > -60)
+            anel.forEach((c) => { if (c[0] < -100) c[0] += 360; });
+        };
+        for (const f of terras.features ?? [terras]) {
+          const g = f.geometry;
+          const poligonos = g.type === 'MultiPolygon' ? g.coordinates : [g.coordinates];
+          poligonos.forEach((p: number[][][]) => p.forEach(desenrolar));
+        }
+        L.geoJSON(terras as any, { className: 'mapa-terra', interactive: false }).addTo(mapa).bringToBack();
+      });
+
+    const limites: L.LatLngExpression[] = [];
+    for (const p of pontos) {
+      limites.push(p.coord);
+      const icone = L.divIcon({
+        className: '',
+        html: `<span class="pino pino--${p.status}${ehDevocao(p.tipo) ? ' pino--devocao' : ''}"></span>`,
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        popupAnchor: [0, -8],
+      });
+      const img = p.imagem ? `<img src="${p.imagem}" alt="" loading="lazy">` : '';
+      L.marker(p.coord, { icon: icone, title: `${p.titulo} (${p.ano})`, keyboard: true })
+        .bindPopup(
+          `<div class="mapa-popup">${img}
+            <div class="mapa-popup__corpo">
+              <span class="mapa-popup__ano">${p.ano} · ${esc(p.pais)}</span>
+              <strong>${esc(p.titulo)}</strong>
+              <span class="selo selo--${p.status}">${esc(p.rotulo)}</span>
+              <a href="${p.url}">Ler o artigo →</a>
+            </div>
+          </div>`,
+          { maxWidth: 280, minWidth: 220 }
+        )
+        .addTo(mapa);
+    }
+    mapa.fitBounds(L.latLngBounds(limites), { padding: [20, 20], maxZoom: 3 });
+  </script>
+</Base>

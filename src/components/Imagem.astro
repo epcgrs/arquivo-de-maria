@@ -1,0 +1,10 @@
+---
+// Mostra a imagem da aparição ou, na falta dela, uma ilustração ornamental.
+import Monograma from './Monograma.astro';
+interface Props { nome?: string; alt: string; loading?: 'lazy' | 'eager' }
+const { nome, alt, loading = 'lazy' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+{nome
+  ? <img src={`${base}/images/${nome}.jpg`} alt={alt} loading={loading} decoding="async" />
+  : <div class="sem-imagem" role="img" aria-label={alt}><Monograma /></div>}

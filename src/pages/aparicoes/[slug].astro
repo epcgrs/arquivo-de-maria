@@ -1,0 +1,180 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Selo from '../../components/Selo.astro';
+import Imagem from '../../components/Imagem.astro';
+import Cruz from '../../components/Cruz.astro';
+import { statusInfo } from '../../lib/status';
+import creditos from '../../data/credits.json';
+
+export async function getStaticPaths() {
+  const todas = (await getCollection('aparicoes')).sort((a, b) => a.data.ano - b.data.ano);
+  return todas.map((entry, i) => ({
+    params: { slug: entry.id },
+    props: { entry, anterior: todas[i - 1], proxima: todas[i + 1] },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'aparicoes'>;
+  anterior?: CollectionEntry<'aparicoes'>;
+  proxima?: CollectionEntry<'aparicoes'>;
+}
+const { entry, anterior, proxima } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const credito = d.imagem ? (creditos as Record<string, { title: string; page: string; license: string; artist: string }>)[d.imagem] : undefined;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const inicio = new URL(`${base}/`, Astro.site).href;
+
+// Dados estruturados (schema.org): artigo + trilha de navegação, para o Google e outros buscadores
+const dadosEstruturados = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: d.titulo,
+    alternativeHeadline: d.invocacao,
+    description: d.resumo,
+    inLanguage: 'pt-BR',
+    url,
+    mainEntityOfPage: url,
+    image: [
+      new URL(`${base}/og/${entry.id}.jpg`, Astro.site).href,
+      ...(d.imagem ? [new URL(`${base}/images/${d.imagem}.jpg`, Astro.site).href] : []),
+    ],
+    about: {
+      '@type': 'Event',
+      name: d.titulo,
+      description: d.situacao,
+      startDate: String(d.ano).padStart(4, '0'),
+      location: {
+        '@type': 'Place',
+        name: d.local,
+        address: { '@type': 'PostalAddress', addressCountry: d.pais },
+        ...(d.coordenadas ? { geo: { '@type': 'GeoCoordinates', latitude: d.coordenadas[0], longitude: d.coordenadas[1] } } : {}),
+      },
+    },
+    publisher: { '@type': 'Organization', name: 'Arquivo de Maria', url: inicio },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Arquivo de Maria', item: inicio },
+      { '@type': 'ListItem', position: 2, name: 'Catálogo', item: `${inicio}#catalogo` },
+      { '@type': 'ListItem', position: 3, name: d.titulo, item: url },
+    ],
+  },
+];
+---
+<Base
+  titulo={d.titulo}
+  descricao={d.resumo}
+  og={entry.id}
+  ogAlt={`${d.titulo}: ${d.legenda ?? d.invocacao}`}
+  tipo="article"
+  dadosEstruturados={dadosEstruturados}
+>
+  <article>
+    <header class="artigo-topo container">
+      <nav class="migalhas" aria-label="Você está em">
+        <a href={`${base}/`}>Início</a> › <a href={`${base}/#catalogo`}>Catálogo</a> › {d.titulo}
+      </nav>
+      <p class="impressao-cabecalho">Arquivo de Maria · Catálogo das Aparições Marianas</p>
+      <p class="rubrica">{d.tipo} · {d.pais} · {d.ano}</p>
+      <h1>{d.titulo}</h1>
+      <p class="invocacao">{d.invocacao}</p>
+      <Selo status={d.status} longo />
+    </header>
+
+    <div class="vinheta" aria-hidden="true"><Cruz /></div>
+
+    <div class="container artigo-grid">
+      <div>
+        <figure class="artigo-figura moldura">
+          <Imagem nome={d.imagem} alt={d.legenda ?? d.titulo} loading="eager" />
+          {d.legenda && <figcaption>{d.legenda}</figcaption>}
+        </figure>
+
+        <div class="prosa">
+          <Content />
+
+          <aside class="cristo" aria-labelledby="cristo-titulo">
+            <Cruz />
+            <h2 id="cristo-titulo">Maria aponta para Cristo</h2>
+            <p>{d.cristo.texto}</p>
+            <cite>{d.cristo.referencia}</cite>
+          </aside>
+        </div>
+
+        <section class="fontes">
+          {d.fontes.length > 0 && (
+            <>
+              <h2>Fontes e leituras</h2>
+              <ol>
+                {d.fontes.map((f) => <li><a href={f.url} rel="noopener" target="_blank">{f.titulo}</a></li>)}
+              </ol>
+            </>
+          )}
+          {credito && (
+            <p class="credito">
+              Imagem: {credito.artist}, <a href={credito.page} rel="noopener" target="_blank">Wikimedia Commons</a>
+              {' '}({credito.license}).
+            </p>
+          )}
+        </section>
+
+        <p class="impressao-rodape">Disponível em {url} · Arquivo de Maria</p>
+
+        <nav class="navegacao-artigos" aria-label="Outras aparições">
+          {anterior && <a href={`${base}/aparicoes/${anterior.id}`}><small>← Anterior · {anterior.data.ano}</small>{anterior.data.titulo}</a>}
+          {proxima && <a class="prox" href={`${base}/aparicoes/${proxima.id}`}><small>Próxima · {proxima.data.ano} →</small>{proxima.data.titulo}</a>}
+        </nav>
+      </div>
+
+      <aside class="ficha" aria-labelledby="ficha-titulo">
+        <h2 id="ficha-titulo">Ficha</h2>
+        <dl>
+          <div class="ficha__situacao">
+            <dt>Situação na Igreja</dt>
+            <dd><Selo status={d.status} /></dd>
+            <p>{d.situacao}</p>
+          </div>
+          <div><dt>Autoridade</dt><dd>{d.autoridade}</dd></div>
+          <div><dt>Local</dt><dd>{d.local}</dd></div>
+          <div><dt>País</dt><dd>{d.pais}</dd></div>
+          <div><dt>Data</dt><dd>{d.periodo}</dd></div>
+          <div><dt>{d.tipo === 'Santuário e devoção' || d.tipo === 'Dogma e devoção' || d.tipo === 'Devoção' ? 'Origem' : d.tipo === 'Achado milagroso' ? 'Quem encontrou' : d.videntes.length > 1 ? 'Videntes / testemunhas' : 'Vidente'}</dt><dd>{d.videntes.join('; ')}</dd></div>
+          {d.festa && <div><dt>Festa</dt><dd>{d.festa}</dd></div>}
+        </dl>
+        <div class="acoes">
+          <button type="button" class="botao" data-imprimir>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16" /></svg>
+            Baixar em PDF
+          </button>
+          <a class="botao botao--sec" href={`${base}/aparicoes/${entry.id}.md`} download={`${entry.id}.md`}>Baixar texto (.md)</a>
+          <button type="button" class="botao botao--sec" data-compartilhar data-titulo={d.titulo}>Compartilhar</button>
+        </div>
+        <p style="font-size:.85rem;color:var(--tinta-fraca);margin:.8rem 0 0;line-height:1.4" class="no-print">
+          “Baixar em PDF” abre a impressão: escolha <em>Salvar como PDF</em>.
+        </p>
+      </aside>
+    </div>
+  </article>
+
+  <script>
+    document.querySelector('[data-imprimir]')?.addEventListener('click', () => window.print());
+    const btn = document.querySelector<HTMLButtonElement>('[data-compartilhar]');
+    btn?.addEventListener('click', async () => {
+      const dados = { title: btn.dataset.titulo, url: location.href };
+      if (navigator.share) {
+        try { await navigator.share(dados); } catch { /* cancelado */ }
+      } else {
+        await navigator.clipboard.writeText(location.href);
+        btn.textContent = 'Link copiado ✓';
+        setTimeout(() => (btn.textContent = 'Compartilhar'), 2000);
+      }
+    });
+  </script>
+</Base>

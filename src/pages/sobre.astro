@@ -1,0 +1,80 @@
+---
+import Base from '../layouts/Base.astro';
+import Selo from '../components/Selo.astro';
+import Fleurao from '../components/Fleurao.astro';
+import { statusInfo } from '../lib/status';
+const lista = ['aprovada', 'permitida', 'nao-analisada', 'nao-reconhecida'] as const;
+---
+<Base titulo="Sobre o Arquivo" descricao="Por que este catálogo existe e como a Igreja discerne as aparições marianas." og="sobre">
+  <section class="pagina container">
+    <p class="rubrica" style="text-align:center">Sobre o Arquivo</p>
+    <h1>Por Maria, a Jesus</h1>
+    <div class="vinheta" aria-hidden="true"><Fleurao /></div>
+
+    <div class="prosa">
+      <p>
+        O <em>Arquivo de Maria</em> nasceu inspirado na exposição dos Milagres Eucarísticos organizada pelo
+        jovem São Carlo Acutis: reunir, num só lugar, a história dos sinais que Deus deu ao seu povo, com rigor,
+        beleza e linguagem acessível. Aqui catalogamos as aparições e devoções marianas — a sua história, as imagens,
+        a mensagem e, sobretudo, <strong>o que a Igreja diz sobre cada uma</strong>.
+      </p>
+
+      <h2>Maria sempre aponta para o Filho</h2>
+      <p>
+        Em Caná, Maria disse aos servos: <em>“Fazei tudo o que Ele vos disser”</em> (Jo 2,5). São as suas últimas
+        palavras registradas no Evangelho, e resumem todas as aparições autênticas. Maria não é o centro da fé:
+        o centro é Cristo, verdadeiro Deus e verdadeiro homem, único Salvador, a quem adoramos. Ela é a primeira
+        discípula, a Mãe que conduz ao Filho. Por isso, em cada verbete, há um quadro chamado
+        <strong>“Maria aponta para Cristo”</strong>.
+      </p>
+      <p>
+        O Catecismo ensina que as revelações privadas <em>“não pertencem ao depósito da fé”</em>; sua função é ajudar
+        a viver mais plenamente a Revelação definitiva de Cristo (CIC §67). Nenhum católico é obrigado a crer numa
+        aparição, mesmo aprovada — mas pode acolhê-la com proveito quando a Igreja a reconhece.
+      </p>
+
+      <h2>As categorias de situação</h2>
+      <p>Cada verbete traz um selo que resume o juízo da autoridade da Igreja:</p>
+      <ul class="legenda-status">
+        {lista.map((s) => (
+          <li>
+            <Selo status={s} longo />
+            <p>{statusInfo[s].descricao}</p>
+          </li>
+        ))}
+      </ul>
+
+      <h2>As normas de 2024</h2>
+      <p>
+        Em 17 de maio de 2024, o Dicastério para a Doutrina da Fé publicou as novas
+        <a href="https://www.vatican.va/roman_curia/congregations/cfaith/documents/rc_ddf_doc_20240517_norme-fenomeni-soprannaturali_po.html" target="_blank" rel="noopener">Normas para proceder no discernimento de supostos fenômenos sobrenaturais</a>.
+        Em vez de declarar diretamente a “sobrenaturalidade”, a Igreja passa a emitir, em regra, um destes juízos:
+      </p>
+      <ul>
+        <li><strong>Nihil obstat</strong> — há sinais da ação do Espírito; a devoção pode ser promovida.</li>
+        <li><strong>Prae oculis habeatur</strong> — há sinais positivos, mas também elementos que pedem cautela.</li>
+        <li><strong>Curatur</strong> — há elementos críticos, mas a devoção já difundida não é proibida.</li>
+        <li><strong>Sub mandato</strong> — problemas ligados a pessoas ou grupos, não ao fenômeno em si.</li>
+        <li><strong>Prohibetur et obstruatur</strong> — a adesão é desaconselhada ou proibida.</li>
+        <li><strong>Declaração de não sobrenaturalidade</strong> — o fenômeno não é de origem sobrenatural.</li>
+      </ul>
+      <p>
+        As aparições reconhecidas antes de 2024 (como Lourdes ou Fátima) mantêm seus reconhecimentos. Neste catálogo,
+        o <Selo status="permitida" /> agrupa o <em>nihil obstat</em> e as autorizações episcopais de devoção que não
+        se pronunciam sobre a origem sobrenatural.
+      </p>
+
+      <h2>Fontes, imagens e correções</h2>
+      <p>
+        Os textos são escritos a partir de documentos da Santa Sé, das dioceses, dos santuários oficiais e de
+        bibliografia de referência, sempre listados ao fim de cada artigo. As imagens são obras de domínio público
+        ou fotografias com licença livre do Wikimedia Commons, com crédito em cada página.
+      </p>
+      <p>
+        A situação canônica de algumas aparições muda com o tempo. Encontrou um erro ou tem uma fonte melhor?
+        Escreva para nós — o Arquivo é um trabalho em construção, feito para a glória de Deus.
+      </p>
+      <blockquote><p>Ad Iesum per Mariam — a Jesus, por Maria.</p></blockquote>
+    </div>
+  </section>
+</Base>

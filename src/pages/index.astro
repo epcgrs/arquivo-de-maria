@@ -1,0 +1,254 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Selo from '../components/Selo.astro';
+import Imagem from '../components/Imagem.astro';
+import Fleurao from '../components/Fleurao.astro';
+import { statusInfo } from '../lib/status';
+
+const aparicoes = (await getCollection('aparicoes')).sort((a, b) => a.data.ano - b.data.ano);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const paises = [...new Set(aparicoes.map((a) => a.data.pais))].sort((a, b) => a.localeCompare(b, 'pt'));
+const anos = aparicoes.map((a) => a.data.ano);
+const anoMin = Math.min(...anos);
+const anoMax = Math.max(...anos);
+const contagem = (s: string) => aparicoes.filter((a) => a.data.status === s).length;
+const statusVisiveis = (['aprovada', 'permitida', 'nao-analisada', 'nao-reconhecida'] as const);
+
+// Frase do banner: gerada a partir dos dados, se atualiza sozinha a cada novo verbete.
+const porExtenso = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove', 'vinte', 'vinte e um'];
+const seculos = Math.ceil((anoMax - anoMin) / 100);
+const seculosTexto = porExtenso[seculos] ?? String(seculos);
+
+// texto normalizado (sem acentos) usado pela busca no navegador
+const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+---
+<Base>
+  <section class="hero">
+    <div class="container hero__grid">
+      <div>
+        <p class="rubrica">Catálogo das aparições marianas</p>
+        <h1><span>Arquivo de</span>Maria</h1>
+        <p class="hero__lead">
+          A história, a mensagem e a situação oficial de {aparicoes.length} aparições e devoções a Nossa Senhora,
+          em {paises.length} países e ao longo de {seculosTexto} séculos, reunidas para conhecer, rezar e partilhar.
+          Em todas elas, a Mãe faz o mesmo gesto: aponta para o Filho.
+        </p>
+        <blockquote class="hero__citacao">
+          “Fazei tudo o que Ele vos disser.”
+          <cite>Evangelho de São João 2,5</cite>
+        </blockquote>
+      </div>
+      <figure class="moldura">
+        <img src={`${base}/images/hero-imaculada.jpg`} alt="A Imaculada Conceição, pintura de Francisco de Zurbarán" width="380" height="507" />
+        <figcaption>Francisco de Zurbarán, <em>A Imaculada Conceição</em></figcaption>
+      </figure>
+    </div>
+    <div class="container">
+      <div class="numeros">
+        <div><strong>{aparicoes.length}</strong><span>Verbetes</span></div>
+        <div><strong>{paises.length}</strong><span>Países</span></div>
+        <div><strong>{contagem('aprovada')}</strong><span>Aprovadas</span></div>
+        <div><strong>{anoMax - anoMin}</strong><span>Anos de história</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="vinheta" aria-hidden="true"><Fleurao /></div>
+
+  <section class="catalogo" id="catalogo">
+    <div class="container">
+      <div class="catalogo__cabeca">
+        <div>
+          <p class="rubrica">O catálogo</p>
+          <h2>Aparições e devoções</h2>
+        </div>
+        <div class="atalhos">
+          <a class="botao botao--sec" href={`${base}/mapa`}>Ver no mapa</a>
+          <a class="botao botao--sec" href={`${base}/linha-do-tempo`}>Linha do tempo</a>
+        </div>
+      </div>
+
+      <form class="filtros" id="filtros" role="search" onsubmit="return false">
+        <div class="campo campo--busca">
+          <label for="busca">Buscar por nome, local ou vidente</label>
+          <input id="busca" type="search" placeholder="Ex.: Fátima, Bernadete, Pernambuco…" autocomplete="off" />
+        </div>
+        <div class="campo">
+          <label for="pais">País</label>
+          <select id="pais">
+            <option value="">Todos os países</option>
+            {paises.map((p) => <option value={p}>{p}</option>)}
+          </select>
+        </div>
+        <div class="campo">
+          <label for="ano-de">Ano da aparição</label>
+          <div class="anos">
+            <input id="ano-de" type="number" inputmode="numeric" min={anoMin} max={anoMax} placeholder={String(anoMin)} aria-label="Do ano" />
+            <span>a</span>
+            <input id="ano-ate" type="number" inputmode="numeric" min={anoMin} max={anoMax} placeholder={String(anoMax)} aria-label="Até o ano" />
+          </div>
+        </div>
+        <div class="campo">
+          <label for="ordem">Ordenar</label>
+          <select id="ordem">
+            <option value="ano">Mais antigas primeiro</option>
+            <option value="ano-desc">Mais recentes primeiro</option>
+            <option value="nome">Nome (A–Z)</option>
+          </select>
+        </div>
+        <fieldset class="status-filtro">
+          <legend>Situação na Igreja</legend>
+          {statusVisiveis.map((s) => (
+            <label class="chip" title={statusInfo[s].descricao}>
+              <input type="checkbox" name="status" value={s} />
+              <span>{statusInfo[s].rotulo} <small>({contagem(s)})</small></span>
+            </label>
+          ))}
+          <button type="button" class="limpar" id="limpar">Limpar filtros</button>
+        </fieldset>
+      </form>
+
+      <p class="resultado-info" id="info" aria-live="polite"></p>
+
+      <ul class="grade" id="grade">
+        {aparicoes.map((a) => {
+          const d = a.data;
+          const texto = norm([d.titulo, d.invocacao, d.tipo, d.local, d.pais, d.videntes.join(' '), d.resumo].join(' '));
+          return (
+            <li class="cartao" data-texto={texto} data-pais={d.pais} data-ano={d.ano} data-status={d.status} data-nome={d.titulo}>
+              <a href={`${base}/aparicoes/${a.id}`}>
+                <div class="cartao__img">
+                  <Imagem nome={d.imagem} alt={d.titulo} />
+                  <span class="cartao__ano">{d.ano}</span>
+                </div>
+                <div class="cartao__corpo">
+                  <span class="cartao__local">{d.pais}</span>
+                  <h3>{d.titulo}</h3>
+                  <p>{d.resumo}</p>
+                  <div class="cartao__pe">
+                    <Selo status={d.status} />
+                    <span class="cartao__ler">Ler →</span>
+                  </div>
+                </div>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="vazio" id="vazio" hidden>Nenhuma aparição encontrada com esses filtros.</p>
+      <div class="mais" id="mais-bloco" hidden>
+        <p class="mais__conta" id="mais-conta"></p>
+        <button type="button" class="botao botao--sec" id="mais">Carregar mais</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const busca = $<HTMLInputElement>('busca');
+    const pais = $<HTMLSelectElement>('pais');
+    const anoDe = $<HTMLInputElement>('ano-de');
+    const anoAte = $<HTMLInputElement>('ano-ate');
+    const ordem = $<HTMLSelectElement>('ordem');
+    const grade = $<HTMLUListElement>('grade');
+    const info = $<HTMLParagraphElement>('info');
+    const vazio = $<HTMLParagraphElement>('vazio');
+    const checks = [...document.querySelectorAll<HTMLInputElement>('input[name="status"]')];
+    const cartoes = [...grade.querySelectorAll<HTMLLIElement>('.cartao')];
+    const total = cartoes.length;
+
+    const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+    // Lê o estado inicial da URL (permite compartilhar uma busca)
+    const params = new URLSearchParams(location.search);
+    busca.value = params.get('q') ?? '';
+    pais.value = params.get('pais') ?? '';
+    anoDe.value = params.get('de') ?? '';
+    anoAte.value = params.get('ate') ?? '';
+    ordem.value = params.get('ordem') ?? 'ano';
+    const st = (params.get('situacao') ?? '').split(',').filter(Boolean);
+    checks.forEach((c) => (c.checked = st.includes(c.value)));
+
+    // "Carregar mais": mostra os cartões de 20 em 20.
+    // Sem JavaScript, todos os cartões aparecem (e o Google indexa todos).
+    const POR_VEZ = 20;
+    const maisBloco = $<HTMLDivElement>('mais-bloco');
+    const maisConta = $<HTMLParagraphElement>('mais-conta');
+    const maisBtn = $<HTMLButtonElement>('mais');
+    let encontrados: HTMLLIElement[] = [];
+    let limite = POR_VEZ;
+
+    function mostrar() {
+      encontrados.forEach((el, i) => (el.hidden = i >= limite));
+      const n = encontrados.length;
+      const exibidos = Math.min(limite, n);
+      const restantes = n - exibidos;
+      vazio.hidden = n > 0;
+      maisBloco.hidden = restantes <= 0;
+      maisConta.textContent = `Exibindo ${exibidos} de ${n}`;
+      maisBtn.textContent = `Carregar mais ${Math.min(POR_VEZ, restantes)}`;
+      info.textContent =
+        n === total ? `${total} verbetes no catálogo.` : `${n} de ${total} verbetes correspondem à busca.`;
+    }
+
+    maisBtn.addEventListener('click', () => {
+      const primeiroNovo = encontrados[limite];
+      limite += POR_VEZ;
+      mostrar();
+      primeiroNovo?.querySelector('a')?.focus({ preventScroll: true });
+    });
+
+    function aplicar() {
+      const termos = norm(busca.value).split(/\s+/).filter(Boolean);
+      const p = pais.value;
+      const de = parseInt(anoDe.value) || -Infinity;
+      const ate = parseInt(anoAte.value) || Infinity;
+      const status = checks.filter((c) => c.checked).map((c) => c.value);
+
+      const o = ordem.value;
+      const ordenados = [...cartoes].sort((a, b) =>
+        o === 'nome'
+          ? a.dataset.nome!.localeCompare(b.dataset.nome!, 'pt')
+          : (Number(a.dataset.ano) - Number(b.dataset.ano)) * (o === 'ano-desc' ? -1 : 1)
+      );
+      ordenados.forEach((el) => grade.appendChild(el));
+
+      encontrados = ordenados.filter((el) => {
+        const d = el.dataset;
+        const ano = Number(d.ano);
+        const ok =
+          termos.every((t) => d.texto!.includes(t)) &&
+          (!p || d.pais === p) &&
+          ano >= de && ano <= ate &&
+          (status.length === 0 || status.includes(d.status!));
+        if (!ok) el.hidden = true;
+        return ok;
+      });
+
+      limite = POR_VEZ; // nova busca recomeça do início
+      mostrar();
+
+      const q = new URLSearchParams();
+      if (busca.value) q.set('q', busca.value);
+      if (p) q.set('pais', p);
+      if (anoDe.value) q.set('de', anoDe.value);
+      if (anoAte.value) q.set('ate', anoAte.value);
+      if (o !== 'ano') q.set('ordem', o);
+      if (status.length) q.set('situacao', status.join(','));
+      const s = q.toString();
+      history.replaceState(null, '', s ? `?${s}#catalogo` : location.pathname + (location.hash || ''));
+    }
+
+    [busca, anoDe, anoAte].forEach((el) => el.addEventListener('input', aplicar));
+    [pais, ordem, ...checks].forEach((el) => el.addEventListener('change', aplicar));
+    $<HTMLButtonElement>('limpar').addEventListener('click', () => {
+      busca.value = pais.value = anoDe.value = anoAte.value = '';
+      ordem.value = 'ano';
+      checks.forEach((c) => (c.checked = false));
+      aplicar();
+    });
+    aplicar();
+  </script>
+</Base>

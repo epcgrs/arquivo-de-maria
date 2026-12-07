@@ -1,0 +1,7 @@
+---
+import { statusInfo, type Status } from '../lib/status';
+interface Props { status: Status; longo?: boolean }
+const { status, longo = false } = Astro.props;
+const info = statusInfo[status];
+---
+<span class={`selo selo--${status}`} title={info.descricao}>{longo ? info.longo : info.rotulo}</span>

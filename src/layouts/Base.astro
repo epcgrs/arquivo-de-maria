@@ -1,0 +1,141 @@
+---
+import '../styles/global.css';
+import Monograma from '../components/Monograma.astro';
+
+interface Props {
+  titulo?: string;
+  descricao?: string;
+  /** nome da imagem de compartilhamento gerada em /og/<og>.jpg */
+  og?: string;
+  ogAlt?: string;
+  tipo?: 'website' | 'article';
+  /** dados estruturados (schema.org) extras para esta página */
+  dadosEstruturados?: Record<string, unknown>[];
+}
+const {
+  titulo,
+  descricao = 'Catálogo das aparições marianas: história, mensagem, imagens e a situação oficial de cada uma na Igreja. Por Maria, a Jesus.',
+  og = 'inicio',
+  ogAlt,
+  tipo = 'website',
+  dadosEstruturados = [],
+} = Astro.props;
+
+const nomeSite = 'Arquivo de Maria';
+const tituloCompleto = titulo ? `${titulo} · ${nomeSite}` : `${nomeSite} — Catálogo das Aparições Marianas`;
+const tituloSocial = titulo ?? `${nomeSite} — Catálogo das Aparições Marianas`;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL(`${base}/og/${og}.jpg`, Astro.site).href;
+const ogImageAlt = ogAlt ?? `${tituloSocial} — Arquivo de Maria`;
+const caminho = Astro.url.pathname.replace(base, '') || '/';
+const inicio = new URL(`${base}/`, Astro.site).href;
+
+// Dados estruturados do site (ajudam o Google a entender o Arquivo e sua busca)
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: nomeSite,
+    alternateName: 'Catálogo das Aparições Marianas',
+    url: inicio,
+    inLanguage: 'pt-BR',
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${inicio}?q={search_term_string}#catalogo`,
+      'query-input': 'required name=search_term_string',
+    },
+  },
+  ...dadosEstruturados,
+];
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={descricao} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="icon" href={`${base}/favicon-32.png`} type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+    <link rel="manifest" href={`${base}/site.webmanifest`} />
+    <link rel="sitemap" href={`${base}/sitemap-index.xml`} />
+    <meta name="theme-color" content="#1f3557" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+
+    <!-- Compartilhamento: WhatsApp, Facebook, Instagram, LinkedIn, Telegram… (Open Graph) -->
+    <meta property="og:site_name" content={nomeSite} />
+    <meta property="og:type" content={tipo} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={tituloSocial} />
+    <meta property="og:description" content={descricao} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:secure_url" content={ogImage} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- X / Twitter, Bluesky, Mastodon -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={tituloSocial} />
+    <meta name="twitter:description" content={descricao} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd.length === 1 ? jsonLd[0] : jsonLd)} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=UnifrakturMaguntia&display=swap"
+    />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="sr-only" href="#conteudo">Pular para o conteúdo</a>
+    <header class="topo">
+      <div class="container topo__inner">
+        <a class="marca" href={`${base}/`} aria-label="Arquivo de Maria — página inicial">
+          <Monograma />
+          <span>
+            <span class="marca__nome">Arquivo de Maria</span>
+            <span class="marca__lema">Ad Iesum per Mariam</span>
+          </span>
+        </a>
+        <nav class="nav" aria-label="Principal">
+          <a href={`${base}/#catalogo`} aria-current={caminho === '/' ? 'page' : undefined}>Catálogo</a>
+          <a href={`${base}/mapa`} aria-current={caminho.startsWith('/mapa') ? 'page' : undefined}>Mapa</a>
+          <a href={`${base}/linha-do-tempo`} aria-current={caminho.startsWith('/linha-do-tempo') ? 'page' : undefined}>Linha do tempo</a>
+          <a href={`${base}/sobre`} aria-current={caminho.startsWith('/sobre') ? 'page' : undefined}>Sobre</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo">
+      <slot />
+    </main>
+
+    <footer class="rodape">
+      <div class="container rodape__grid">
+        <div>
+          <p class="rodape__lema">Fazei tudo o que Ele vos disser.</p>
+          <p><small>Jo 2,5 — as últimas palavras de Maria registradas no Evangelho.</small></p>
+          <p>
+            O <em>Arquivo de Maria</em> é um catálogo sem fins lucrativos. Em matéria de aparições, a palavra final é
+            sempre da autoridade da Igreja; nenhuma aparição privada acrescenta algo à Revelação, que se completa em Cristo
+            (Catecismo, §67).
+          </p>
+        </div>
+        <div>
+          <p><a href={`${base}/#catalogo`}>Catálogo completo</a> · <a href={`${base}/mapa`}>Mapa</a> · <a href={`${base}/linha-do-tempo`}>Linha do tempo</a></p>
+          <p><a href={`${base}/sobre`}>Critérios e situação canônica</a></p>
+          <p><small>Imagens de domínio público ou licenças livres (Wikimedia Commons). Créditos em cada artigo.</small></p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
