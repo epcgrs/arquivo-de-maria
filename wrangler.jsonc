@@ -1,0 +1,15 @@
+// Configuração do Cloudflare (Workers com arquivos estáticos).
+// O Arquivo de Maria é um site 100% estático: o `npm run build` gera a pasta `dist/`
+// e o Cloudflare apenas serve esses arquivos — não há código rodando no servidor.
+// Este arquivo também impede que o `wrangler deploy` tente converter o projeto
+// em um app de servidor (o que quebra o build).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "arquivo-de-maria",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

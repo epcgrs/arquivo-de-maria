@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Fleurao from '../components/Fleurao.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base titulo="Página não encontrada" descricao="A página procurada não existe no Arquivo de Maria.">
+  <section class="pagina container" style="text-align:center">
+    <p class="rubrica">Erro 404</p>
+    <h1>Página não encontrada</h1>
+    <div class="vinheta" aria-hidden="true"><Fleurao /></div>
+    <div class="prosa" style="margin-inline:auto">
+      <p style="text-align:center">
+        Esta página não existe ou mudou de endereço. Como Maria e José no Templo, continue procurando:
+        quem busca, encontra.
+      </p>
+    </div>
+    <p style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem">
+      <a class="botao" href={`${base}/#catalogo`}>Ir para o catálogo</a>
+      <a class="botao botao--sec" href={`${base}/mapa`}>Ver o mapa</a>
+    </p>
+  </section>
+</Base>
