@@ -1,0 +1,104 @@
+---
+import Base from '../layouts/Base.astro';
+import Fleurao from '../components/Fleurao.astro';
+import { statusInfo } from '../lib/status';
+
+const origem = new URL('/', Astro.site).href.replace(/\/$/, '');
+const api = `${origem}/api/v1`;
+const exemplos = [
+  { titulo: 'Todas as aparições (20 por página)', url: `${api}/aparicoes` },
+  { titulo: 'Aprovadas no Brasil', url: `${api}/aparicoes?pais=brasil&situacao=aprovada` },
+  { titulo: 'Século XIX, mais recentes primeiro', url: `${api}/aparicoes?ano_de=1801&ano_ate=1900&ordem=-ano` },
+  { titulo: 'Busca livre por "Bernadete"', url: `${api}/aparicoes?q=bernadete` },
+  { titulo: 'Os dogmas marianos', url: `${api}/aparicoes?tipo=dogma` },
+  { titulo: 'Um verbete completo (com texto)', url: `${api}/aparicoes/fatima` },
+  { titulo: 'Países', url: `${api}/paises` },
+  { titulo: 'Situações na Igreja', url: `${api}/situacoes` },
+];
+const parametros = [
+  ['q', 'Busca livre (sem acento) em título, invocação, tipo, local, país, videntes e resumo.', 'q=lourdes'],
+  ['pais', 'País. Aceita vários, separados por vírgula. Ignora acentos e maiúsculas.', 'pais=brasil,portugal'],
+  ['situacao', `Situação na Igreja: ${Object.keys(statusInfo).join(', ')}. Aceita vários.`, 'situacao=aprovada'],
+  ['tipo', 'Tipo do verbete (aparição, achado, devoção, dogma…). Busca parcial.', 'tipo=achado'],
+  ['ano_de', 'Ano inicial (inclusive).', 'ano_de=1900'],
+  ['ano_ate', 'Ano final (inclusive).', 'ano_ate=1999'],
+  ['ordem', 'ano, -ano, titulo ou -titulo. Padrão: ano.', 'ordem=-ano'],
+  ['pagina', 'Página, a partir de 1. Padrão: 1.', 'pagina=2'],
+  ['por_pagina', 'Itens por página, de 1 a 100. Padrão: 20.', 'por_pagina=50'],
+];
+const respostaLista = `{
+  "dados": [ { "id": "fatima", "titulo": "Nossa Senhora de Fátima", "ano": 1917,
+               "pais": "Portugal", "situacao": { "codigo": "aprovada", … }, … } ],
+  "paginacao": {
+    "pagina": 1, "por_pagina": 20, "total": 35, "total_paginas": 2,
+    "anterior": null,
+    "proxima": "${api}/aparicoes?pagina=2"
+  },
+  "filtros": { }
+}`;
+---
+<Base titulo="API pública" descricao="API pública e gratuita do Arquivo de Maria: dados das aparições marianas em JSON, com filtros e paginação.">
+  <section class="pagina container">
+    <p class="rubrica" style="text-align:center">Para desenvolvedores</p>
+    <h1>API pública</h1>
+    <div class="vinheta" aria-hidden="true"><Fleurao /></div>
+
+    <div class="prosa api-docs">
+      <p>
+        Os dados do <em>Arquivo de Maria</em> estão disponíveis gratuitamente em <strong>JSON</strong>, para apps,
+        pesquisas, paróquias e projetos de evangelização. Não é preciso cadastro nem chave de acesso, e a API aceita
+        chamadas de qualquer site (CORS liberado).
+      </p>
+      <p>Endereço base: <code>{api}</code></p>
+
+      <h2>Rotas</h2>
+      <ul>
+        <li><code>GET /api/v1/aparicoes</code>: lista, com filtros e paginação.</li>
+        <li><code>GET /api/v1/aparicoes/{'{id}'}</code>: um verbete completo, com o texto em Markdown e as fontes.</li>
+        <li><code>GET /api/v1/paises</code>: países e quantidade de verbetes.</li>
+        <li><code>GET /api/v1/situacoes</code>: códigos de situação na Igreja.</li>
+      </ul>
+
+      <h2>Filtros da lista</h2>
+      <div class="tabela-rolagem">
+        <table>
+          <thead><tr><th>Parâmetro</th><th>Descrição</th><th>Exemplo</th></tr></thead>
+          <tbody>
+            {parametros.map(([p, d, e]) => <tr><td><code>{p}</code></td><td>{d}</td><td><code>{e}</code></td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <p>Os filtros podem ser combinados. Parâmetros inválidos retornam erro <code>400</code> com a explicação.</p>
+
+      <h2>Formato da resposta</h2>
+      <pre><code>{respostaLista}</code></pre>
+      <p>
+        Na lista, cada item traz os dados principais (título, invocação, tipo, local, país, coordenadas, ano, videntes,
+        situação na Igreja, festa, resumo, o quadro "Maria aponta para Cristo", imagem com crédito e licença, e links).
+        O verbete individual acrescenta <code>texto_markdown</code> e <code>fontes</code>.
+      </p>
+
+      <h2>Experimente</h2>
+      <ul>
+        {exemplos.map((e) => <li>{e.titulo}: <a href={e.url} target="_blank" rel="noopener"><code>{e.url.replace(origem, '')}</code></a></li>)}
+      </ul>
+
+      <h2>Uso justo</h2>
+      <p>
+        As respostas ficam em cache por alguns minutos; evite chamadas repetidas desnecessárias. Ao usar os dados, cite o
+        <em>Arquivo de Maria</em> com um link para o verbete (<code>links.html</code>). As imagens têm licenças próprias,
+        informadas em <code>imagem.licenca</code> e <code>imagem.autor</code>.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .api-docs code { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 0.82em; background: var(--papel); border: 1px solid var(--linha); border-radius: 3px; padding: 0.05em 0.35em; overflow-wrap: anywhere; }
+  .api-docs pre { background: var(--mariano); color: #e9e3d4; padding: 1rem 1.2rem; border-radius: var(--raio); overflow-x: auto; font-size: 0.95rem; line-height: 1.45; }
+  .api-docs pre code { background: none; border: 0; color: inherit; padding: 0; overflow-wrap: normal; }
+  .tabela-rolagem { overflow-x: auto; }
+  .api-docs table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  .api-docs th, .api-docs td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .api-docs th { font-family: var(--f-titulo); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tinta-suave); }
+</style>

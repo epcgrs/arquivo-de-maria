@@ -42,3 +42,18 @@ comando de build `npm run build`, pasta de saída `dist`. Depois ajuste `site` e
 para o domínio final.
 
 Também funciona no GitHub Pages ou no Netlify, com as mesmas configurações.
+
+## API pública
+
+Só as rotas `/api/*` executam código (um Cloudflare Worker em `worker/index.ts`); o resto é estático.
+O build gera `dist/dados/aparicoes.json`, que o Worker lê para filtrar e paginar.
+
+- `GET /api/v1/aparicoes?q=&pais=&situacao=&tipo=&ano_de=&ano_ate=&ordem=&pagina=&por_pagina=`
+- `GET /api/v1/aparicoes/{id}`
+- `GET /api/v1/paises` · `GET /api/v1/situacoes`
+
+Documentação para o público em `/api-docs/`. Para testar localmente com o Worker:
+
+```bash
+npm run build && npx wrangler dev
+```

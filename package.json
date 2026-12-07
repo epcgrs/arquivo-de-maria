@@ -18,5 +18,8 @@
     "satori": "^0.12.2",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.1"
   }
 }

@@ -12,7 +12,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // não lista os arquivos de imagem e texto gerados para download/compartilhamento
-      filter: (pagina) => !pagina.includes('/og/') && !pagina.endsWith('.md'),
+      filter: (pagina) => !pagina.includes('/og/') && !pagina.includes('/dados/') && !pagina.endsWith('.md'),
     }),
   ],
 });
