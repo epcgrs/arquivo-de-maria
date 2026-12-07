@@ -7,7 +7,7 @@ import sitemap from '@astrojs/sitemap';
 // IMPORTANTE: troque `site` pelo domínio definitivo antes de publicar —
 // os links de compartilhamento (WhatsApp, Facebook…) e o sitemap usam este endereço.
 export default defineConfig({
-  site: 'https://arquivodemaria.pages.dev',
+  site: 'https://arquivo-de-maria.emmanuelf988.workers.dev',
   trailingSlash: 'ignore',
   integrations: [
     sitemap({
